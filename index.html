@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANVIDEO Tally RX — Blue Handheld Beltpack Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 25%, #162033 0%, #0a0f1a 55%, #05080f 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    /* =================================================================== */
+    /* REALISTIC HANDHELD 3D STAGE                                         */
+    /* =================================================================== */
+    .handset-scene {
+      perspective: 1100px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px 10px 8px 10px;
+    }
+
+    .handset-rig {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.25s ease-out;
+      user-select: none;
+    }
+
+    /* =================================================================== */
+    /* TOP HARDWARE: ANTENNA + HEADPHONE SOCKET + ENCODER KNOB             */
+    /* =================================================================== */
+    .top-hardware-row {
+      position: relative;
+      width: 286px;
+      height: 82px;
+      margin: 0 auto;
+      z-index: 2;
+    }
+
+    /* 1. Left RF Antenna (Rubber SMA Whip) */
+    .rf-antenna {
+      position: absolute;
+      left: 26px;
+      bottom: -4px;
+      width: 26px;
+      height: 86px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .antenna-tip {
+      width: 16px;
+      height: 10px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(90deg, #0f172a 0%, #334155 40%, #1e293b 70%, #090d16 100%);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.25);
+    }
+    .antenna-shaft {
+      width: 18px;
+      height: 54px;
+      background: linear-gradient(90deg, #0b0f17 0%, #2d3748 35%, #1a202c 70%, #070a10 100%);
+      border-left: 1px solid rgba(255,255,255,0.06);
+      border-right: 1px solid rgba(0,0,0,0.8);
+    }
+    .antenna-base {
+      width: 26px;
+      height: 22px;
+      border-radius: 4px 4px 0 0;
+      background:
+        repeating-linear-gradient(90deg, #1e293b 0px, #1e293b 2px, #0b0f17 2px, #0b0f17 4px);
+      border-top: 2px solid #475569;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.7);
+    }
+    .rf-pulse-ring {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      border: 2px solid rgba(34, 211, 238, 0.85);
+      opacity: 0;
+      pointer-events: none;
+    }
+    @keyframes rfPing {
+      0% { transform: translateX(-50%) scale(0.5); opacity: 0.9; }
+      100% { transform: translateX(-50%) scale(2.1); opacity: 0; }
+    }
+    .rf-antenna.is-tx .rf-pulse-ring {
+      border-color: rgba(251, 191, 36, 0.95);
+      animation: rfPing 0.9s ease-out infinite;
+    }
+    .rf-antenna.is-nosig .rf-pulse-ring {
+      border-color: rgba(239, 68, 68, 0.9);
+      animation: rfPing 0.7s ease-out infinite;
+    }
+
+    /* 2. Center 3.5mm Headphone Socket */
+    .headphone-jack {
+      position: absolute;
+      left: 50%;
+      bottom: -2px;
+      transform: translateX(-50%);
+      width: 36px;
+      height: 14px;
+      border-radius: 6px 6px 0 0;
+      background: linear-gradient(90deg, #334155 0%, #cbd5e1 35%, #64748b 68%, #1e293b 100%);
+      border-top: 2px solid #e2e8f0;
+      box-shadow: inset 0 2px 3px rgba(0,0,0,0.6), 0 -1px 4px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .headphone-hole {
+      width: 14px;
+      height: 5px;
+      border-radius: 9999px;
+      background: #020408;
+      box-shadow: inset 0 1px 3px #000;
+    }
+    .audio-wave-badge {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+    .headphone-jack.audio-active .audio-wave-badge {
+      opacity: 1;
+    }
+
+    /* 3. Top-Right 3D Knurled Rotary Encoder Knob */
+    .top-encoder-wrap {
+      position: absolute;
+      right: 26px;
+      bottom: -4px;
+      width: 44px;
+      height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      cursor: grab;
+      touch-action: none;
+    }
+    .top-encoder-wrap:active { cursor: grabbing; }
+
+    .top-encoder-shaft {
+      width: 38px;
+      height: 46px;
+      border-radius: 7px 7px 2px 2px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #475569 0px,
+          #475569 3px,
+          #0f172a 3px,
+          #0f172a 6px,
+          #94a3b8 6px,
+          #94a3b8 7px,
+          #1e293b 7px,
+          #1e293b 9px
+        );
+      background-size: 36px 100%;
+      background-position: 0px 0px;
+      border: 1px solid #334155;
+      border-top: 3px solid #cbd5e1;
+      box-shadow:
+        inset 6px 0 8px rgba(0, 0, 0, 0.7),
+        inset -6px 0 8px rgba(0, 0, 0, 0.8),
+        0 -2px 8px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.12s ease, background-position 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease;
+    }
+    /* Moving 3D Cylinder Notches (Right -> Left = Clockwise) */
+    .encoder-notch {
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      width: 4px;
+      height: 15px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.95);
+      pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+    }
+    .encoder-dir-badge {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(8, 47, 73, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.65);
+      color: #67e8f9;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8px;
+      font-weight: 800;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+    .top-encoder-wrap.is-turning .encoder-dir-badge {
+      opacity: 1;
+    }
+    .top-encoder-wrap.is-pushed .top-encoder-shaft {
+      transform: translateY(7px);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.85);
+    }
+    .top-encoder-wrap.is-turning .top-encoder-shaft {
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.95), inset 0 0 6px rgba(34, 211, 238, 0.4);
+    }
+    .encoder-collar {
+      width: 44px;
+      height: 8px;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(90deg, #1e293b 0%, #64748b 40%, #0f172a 100%);
+    }
+
+    /* =================================================================== */
+    /* BLUE HANDHELD BELTPACK BODY                                         */
+    /* =================================================================== */
+    .beltpack-body {
+      position: relative;
+      width: 286px;
+      height: 392px;
+      border-radius: 26px;
+      /* Realistic Satin/Matte Broadcast Royal Blue Enclosure */
+      background:
+        radial-gradient(circle at 22% 14%, rgba(147, 197, 253, 0.22) 0%, transparent 45%),
+        linear-gradient(155deg, #1d5ed8 0%, #1545a8 38%, #0f3280 76%, #0a2259 100%);
+      border: 2px solid rgba(147, 197, 253, 0.28);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.34),
+        inset 0 -10px 18px rgba(4, 12, 34, 0.85),
+        inset 8px 0 14px rgba(255, 255, 255, 0.08),
+        inset -10px 0 18px rgba(3, 10, 30, 0.65),
+        0 30px 60px rgba(0, 0, 0, 0.85),
+        0 8px 20px rgba(15, 50, 128, 0.4);
+      padding: 22px 18px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 5;
+    }
+
+    /* Subtle Tactile Grip Ridges on Left Edge */
+    .left-grip {
+      position: absolute;
+      left: -3px;
+      top: 76px;
+      width: 6px;
+      height: 150px;
+      border-radius: 4px 0 0 4px;
+      background: repeating-linear-gradient(
+        180deg,
+        #0b2152 0px,
+        #0b2152 4px,
+        #1e4fae 4px,
+        #1e4fae 8px
+      );
+      box-shadow: -2px 0 5px rgba(0,0,0,0.6);
+    }
+
+    /* =================================================================== */
+    /* RIGHT SIDE HARDWARE: PTT BUTTON + VOX BUTTON + USB-C PORT + CABLE   */
+    /* =================================================================== */
+    .side-btn {
+      position: absolute;
+      right: -13px;
+      width: 14px;
+      border-radius: 0 6px 6px 0;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+      z-index: 3;
+    }
+
+    /* PTT Side Button (Upper Right) */
+    .side-btn-ptt {
+      top: 56px;
+      height: 54px;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 55%, #7f1d1d 100%);
+      border: 1px solid #fca5a5;
+      border-left: none;
+      box-shadow: 3px 3px 8px rgba(0,0,0,0.75), inset -2px 0 3px rgba(255,255,255,0.25);
+    }
+    .side-btn-ptt.is-pressed {
+      transform: translateX(-6px);
+      box-shadow: 0 0 16px rgba(248, 113, 113, 0.95);
+    }
+
+    /* VOX Side Button (Middle Right) */
+    .side-btn-vox {
+      top: 132px;
+      height: 44px;
+      background: linear-gradient(180deg, #475569 0%, #1e293b 60%, #0f172a 100%);
+      border: 1px solid #94a3b8;
+      border-left: none;
+      box-shadow: 3px 3px 8px rgba(0,0,0,0.75), inset -2px 0 3px rgba(255,255,255,0.2);
+    }
+    .side-btn-vox.is-pressed {
+      transform: translateX(-6px);
+      background: linear-gradient(180deg, #22d3ee 0%, #0891b2 100%);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.95);
+    }
+
+    /* USB-C Charging Port (Lower Right) */
+    .side-usb-port {
+      position: absolute;
+      right: -6px;
+      bottom: 62px;
+      width: 10px;
+      height: 36px;
+      border-radius: 0 4px 4px 0;
+      background: linear-gradient(180deg, #94a3b8 0%, #334155 50%, #64748b 100%);
+      border: 1px solid #cbd5e1;
+      border-left: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 4;
+    }
+    .side-usb-slot {
+      width: 4px;
+      height: 24px;
+      border-radius: 2px;
+      background: #020408;
+    }
+
+    /* Animated USB-C Cable Plug sliding into lower-right port */
+    .usb-cable-plug {
+      position: absolute;
+      right: -72px;
+      bottom: 64px;
+      width: 68px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      opacity: 0;
+      transform: translateX(30px);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 6;
+    }
+    .usb-cable-plug.is-plugged {
+      opacity: 1;
+      transform: translateX(-4px);
+    }
+    .usb-plug-head {
+      width: 34px;
+      height: 26px;
+      border-radius: 4px 6px 6px 4px;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 60%, #020617 100%);
+      border: 1px solid #475569;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .usb-chg-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+    }
+    .usb-cable-cord {
+      width: 34px;
+      height: 8px;
+      background: linear-gradient(180deg, #334155 0%, #0b0f17 100%);
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* Subtle Hardware Callout Tags around Handset */
+    .callout-tag {
+      position: absolute;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: color 0.18s ease, text-shadow 0.18s ease;
+    }
+    .callout-tag.is-lit {
+      color: #22d3ee;
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.9);
+    }
+
+    /* =================================================================== */
+    /* FRONT FACE: RECESSED 1.3" WHITE SH1106 OLED SCREEN                  */
+    /* =================================================================== */
+    .oled-bezel {
+      width: 244px;
+      background: linear-gradient(160deg, #0c1018 0%, #030508 100%);
+      border-radius: 12px;
+      padding: 10px;
+      border: 2px solid #091b44;
+      box-shadow:
+        inset 0 4px 12px rgba(0, 0, 0, 0.98),
+        0 1px 0 rgba(147, 197, 253, 0.3);
+      margin-top: 6px;
+    }
+    .oled-screen-window {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 1;
+      background: #000000;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+    #oledCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      transition: filter 0.35s ease;
+    }
+    #oledCanvas.is-dimmed {
+      filter: brightness(0.28) contrast(0.92);
+    }
+    .oled-glass-reflection {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        130deg,
+        rgba(255, 255, 255, 0.11) 0%,
+        rgba(255, 255, 255, 0.02) 32%,
+        transparent 52%
+      );
+      pointer-events: none;
+    }
+
+    /* =================================================================== */
+    /* FRONT FACE: RED LED & GREEN LED (EXACTLY AS IN SKETCH)              */
+    /* =================================================================== */
+    .front-leds-stack {
+      margin-top: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      width: 146px;
+    }
+    .front-led-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .led-housing {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #334155 0%, #090d16 80%);
+      border: 1.5px solid rgba(147, 197, 253, 0.32);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.95), 0 1px 1px rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .led-dome {
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      transition: all 0.15s ease;
+    }
+    .led-red-off {
+      background: radial-gradient(circle at 35% 30%, #7f1d1d 0%, #3b0a0a 75%);
+    }
+    .led-red-on {
+      background: radial-gradient(circle at 35% 30%, #fecaca 0%, #ef4444 45%, #b91c1c 100%);
+      box-shadow: 0 0 18px 6px rgba(239, 68, 68, 0.9), 0 0 34px 10px rgba(239, 68, 68, 0.45);
+    }
+    .led-green-off {
+      background: radial-gradient(circle at 35% 30%, #065f46 0%, #022c22 75%);
+    }
+    .led-green-on {
+      background: radial-gradient(circle at 35% 30%, #d1fae5 0%, #34d399 45%, #059669 100%);
+      box-shadow: 0 0 18px 6px rgba(52, 211, 153, 0.9), 0 0 34px 10px rgba(52, 211, 153, 0.45);
+    }
+    .led-silk-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: rgba(226, 238, 255, 0.88);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Subtle Acoustic Buzzer Grille + Tiny PA15 Link LED at Bottom */
+    .bottom-face-row {
+      margin-top: auto;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+    }
+    .buzzer-grille {
+      display: grid;
+      grid-template-columns: repeat(4, 4px);
+      gap: 3px;
+      padding: 5px;
+      border-radius: 8px;
+      background: rgba(5, 16, 44, 0.55);
+      border: 1px solid rgba(147, 197, 253, 0.16);
+      position: relative;
+    }
+    .grille-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background: #030917;
+      box-shadow: inset 0 1px 1px #000;
+    }
+    @keyframes buzzerGlow {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.95), 0 0 20px rgba(251, 191, 36, 0.9); border-color: #fde68a; }
+      50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 1), 0 0 24px rgba(255, 255, 255, 0.9); border-color: #ffffff; }
+    }
+    .buzzer-grille.is-ringing {
+      animation: buzzerGlow 0.25s linear infinite;
+    }
+
+    .brand-silk {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+    }
+
+    .link-mini-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .link-mini-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.95);
+    }
+    .link-mini-dot.is-off {
+      background: #082f49;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center px-3 py-4">
+
+  <!-- TOP COMPACT TITLE + LIVE STATUS PILL -->
+  <div class="w-full max-w-2xl flex flex-col items-center text-center mb-1">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/35 text-blue-200 font-mono-tech text-[11px] font-bold tracking-wider mb-1.5">
+      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+      ANVIDEO TALLY RX — BLUE BELTPACK HANDSET
+    </div>
+    <div id="liveCaption" class="w-full max-w-xl bg-slate-900/80 border border-slate-700/80 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 shadow-lg">
+      <span id="captionText" class="text-xs sm:text-sm font-semibold text-slate-100 truncate">
+        "▶ START AUTO DEMO" dabayein — Handset me sabhi functions aawaz ke sath chalenge!
+      </span>
+      <span id="stepBadge" class="shrink-0 px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/40 font-mono-tech text-[10px] font-extrabold text-cyan-300">
+        READY
+      </span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- REALISTIC BLUE HANDHELD BELTPACK (EXACT SKETCH LAYOUT)                -->
+  <!-- ===================================================================== -->
+  <div class="handset-scene w-full">
+    <div id="handsetRig" class="handset-rig">
+
+      <!-- TOP HARDWARE ROW: ANTENNA + HEADPHONE SOCKET + ENCODER KNOB -->
+      <div class="top-hardware-row">
+        <!-- RF ANTENNA (Top Left) -->
+        <div id="hwAntenna" class="rf-antenna" title="nRF24L01 + SA618 Antenna">
+          <div class="rf-pulse-ring"></div>
+          <div class="antenna-tip"></div>
+          <div class="antenna-shaft"></div>
+          <div class="antenna-base"></div>
+        </div>
+        <span id="tagAntenna" class="callout-tag" style="left: -46px; top: 18px;">ANTENNA</span>
+
+        <!-- HEADPHONE SOCKET (Top Center) -->
+        <div id="hwHeadphone" class="headphone-jack" title="3.5mm Intercom Headset Socket (Click to test Master Audio)">
+          <div class="audio-wave-badge px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-mono-tech text-[8px] font-extrabold">
+            🎧 AUDIO IN
+          </div>
+          <div class="headphone-hole"></div>
+        </div>
+        <span id="tagHeadphone" class="callout-tag" style="left: 50%; transform: translateX(-50%); top: 26px;">HEADPHONE</span>
+
+        <!-- ENCODER KNOB (Top Right) -->
+        <div id="hwEncoder" class="top-encoder-wrap" title="Rotary Encoder (Scroll / Click PB10)">
+          <div id="hwEncoderDir" class="encoder-dir-badge">↻ CW</div>
+          <div id="hwEncoderShaft" class="top-encoder-shaft">
+            <span id="encoderNotchA" class="encoder-notch"></span>
+            <span id="encoderNotchB" class="encoder-notch"></span>
+          </div>
+          <div class="encoder-collar"></div>
+        </div>
+        <span id="tagEncoder" class="callout-tag" style="right: -54px; top: 34px;">ENCODER</span>
+      </div>
+
+      <!-- MAIN BLUE BELTPACK BODY -->
+      <div class="beltpack-body">
+        <div class="left-grip"></div>
+
+        <!-- RIGHT SIDE BUTTONS & USB-C PORT (EXACTLY AS IN SKETCH) -->
+        <button id="hwPttBtn" type="button" class="side-btn side-btn-ptt" title="PTT Button (PB0 — Click/Hold to Talk)"></button>
+        <span id="tagPtt" class="callout-tag" style="right: -66px; top: 76px;">◀ PTT</span>
+
+        <button id="hwVoxBtn" type="button" class="side-btn side-btn-vox" title="VOX Toggle Button (PB11)"></button>
+        <span id="tagVox" class="callout-tag" style="right: -66px; top: 148px;">◀ VOX</span>
+
+        <button id="hwUsbPort" type="button" class="side-usb-port" title="USB-C Charging Port (PA11 — Click to Plug/Unplug)">
+          <div class="side-usb-slot"></div>
+        </button>
+        <span id="tagUsb" class="callout-tag" style="right: -76px; bottom: 74px;">◀ USB CHG</span>
+
+        <!-- Animated USB-C Cable Plug -->
+        <div id="hwUsbPlug" class="usb-cable-plug">
+          <div class="usb-plug-head">
+            <div class="usb-chg-dot"></div>
+          </div>
+          <div class="usb-cable-cord"></div>
+        </div>
+
+        <!-- 1.3" WHITE SH1106 OLED SCREEN EMBEDDED IN FRONT -->
+        <div class="oled-bezel">
+          <div class="oled-screen-window">
+            <canvas id="oledCanvas" width="384" height="192"></canvas>
+            <div class="oled-glass-reflection"></div>
+          </div>
+        </div>
+
+        <!-- RED LED & GREEN LED STACKED BELOW OLED (EXACTLY AS IN SKETCH) -->
+        <div class="front-leds-stack">
+          <div id="hwRedLedRow" class="front-led-row" title="PA0: Red Tally LED (LIVE)">
+            <div class="led-housing">
+              <div id="ledRedDome" class="led-dome led-red-off"></div>
+            </div>
+            <span class="led-silk-label">RED LED</span>
+          </div>
+
+          <div id="hwGreenLedRow" class="front-led-row" title="PA1: Green Tally LED (PREVIEW)">
+            <div class="led-housing">
+              <div id="ledGreenDome" class="led-dome led-green-off"></div>
+            </div>
+            <span class="led-silk-label">GREEN LED</span>
+          </div>
+        </div>
+
+        <!-- BOTTOM SILKSCREEN: BUZZER GRILLE + ANVIDEO BRAND + TINY LINK LED -->
+        <div class="bottom-face-row">
+          <div id="hwBuzzerGrille" class="buzzer-grille" title="PA8 Passive Buzzer Acoustic Grille">
+            <span class="grille-dot"></span><span class="grille-dot"></span><span class="grille-dot"></span><span class="grille-dot"></span>
+            <span class="grille-dot"></span><span class="grille-dot"></span><span class="grille-dot"></span><span class="grille-dot"></span>
+          </div>
+
+          <div class="brand-silk">ANVIDEO</div>
+
+          <div class="link-mini-wrap" title="PA15 Wireless Link LED">
+            <span id="ledLinkMini" class="link-mini-dot"></span>
+            <span class="font-mono-tech text-[8px] font-bold text-blue-200/75">RF</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- COMPACT HANDSET CONTROL DOCK                                          -->
+  <!-- ===================================================================== -->
+  <div class="w-full max-w-xl mt-3 bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 shadow-2xl space-y-2.5">
+    <!-- Primary Auto Demo Controls -->
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <button id="btnAutoDemo" type="button" class="bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-[0_0_20px_rgba(34,211,238,0.35)] transition cursor-pointer">
+        ▶ START AUTO DEMO (WITH SOUND)
+      </button>
+      <button id="btnPrev" type="button" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-mono-tech font-bold text-xs px-3 py-2.5 rounded-xl cursor-pointer">
+        ⏮ PREV
+      </button>
+      <button id="btnNext" type="button" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-mono-tech font-bold text-xs px-3 py-2.5 rounded-xl cursor-pointer">
+        ⏭ NEXT
+      </button>
+      <button id="btnSound" type="button" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-mono-tech font-bold text-xs px-3 py-2.5 rounded-xl cursor-pointer">
+        🔊 SOUND ON
+      </button>
+    </div>
+
+    <!-- Quick Interactive Handset Test Row -->
+    <div class="flex flex-wrap items-center justify-center gap-1.5 pt-2 border-t border-slate-800">
+      <button id="qBoot" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-mono-tech font-bold text-slate-200 cursor-pointer">⚡ BOOT</button>
+      <button id="qLive" type="button" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-[10px] font-mono-tech font-bold text-red-300 cursor-pointer">🔴 LIVE</button>
+      <button id="qPrev" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-[10px] font-mono-tech font-bold text-emerald-300 cursor-pointer">🟢 PREVIEW</button>
+      <button id="qCall" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[10px] font-mono-tech font-bold text-amber-300 cursor-pointer">🔔 CALLING</button>
+      <button id="qChg" type="button" class="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/40 text-[10px] font-mono-tech font-bold text-blue-300 cursor-pointer">🔌 USB CHG</button>
+      <button id="qLow" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-[10px] font-mono-tech font-bold text-rose-300 cursor-pointer">🪫 LOW BATT</button>
+      <button id="qDim" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-[10px] font-mono-tech font-bold text-indigo-300 cursor-pointer">🌙 AUTO-DIM</button>
+    </div>
+    <p class="text-[10px] text-center text-slate-400 font-mono-tech">
+      Tip: Aap seedha blue handset ke Encoder Knob (scroll/click), PTT, VOX aur USB-C port par bhi click kar sakte hain!
+    </p>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: BELTPACK HARDWARE ENGINE + OLED + ORIGINAL PA8 AUDIO      -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      // ---------------------------------------------------------------------
+      // 1. DOM REFERENCES & STATE
+      // ---------------------------------------------------------------------
+      const oledCanvas = document.getElementById('oledCanvas');
+      const ctx = oledCanvas.getContext('2d');
+      const handsetRig = document.getElementById('handsetRig');
+
+      const hwAntenna = document.getElementById('hwAntenna');
+      const hwHeadphone = document.getElementById('hwHeadphone');
+      const hwEncoder = document.getElementById('hwEncoder');
+      const hwEncoderShaft = document.getElementById('hwEncoderShaft');
+      const hwEncoderDir = document.getElementById('hwEncoderDir');
+      const encoderNotchA = document.getElementById('encoderNotchA');
+      const encoderNotchB = document.getElementById('encoderNotchB');
+      const hwPttBtn = document.getElementById('hwPttBtn');
+      const hwVoxBtn = document.getElementById('hwVoxBtn');
+      const hwUsbPort = document.getElementById('hwUsbPort');
+      const hwUsbPlug = document.getElementById('hwUsbPlug');
+      const hwBuzzerGrille = document.getElementById('hwBuzzerGrille');
+
+      const ledRedDome = document.getElementById('ledRedDome');
+      const ledGreenDome = document.getElementById('ledGreenDome');
+      const ledLinkMini = document.getElementById('ledLinkMini');
+
+      const tagAntenna = document.getElementById('tagAntenna');
+      const tagHeadphone = document.getElementById('tagHeadphone');
+      const tagEncoder = document.getElementById('tagEncoder');
+      const tagPtt = document.getElementById('tagPtt');
+      const tagVox = document.getElementById('tagVox');
+      const tagUsb = document.getElementById('tagUsb');
+
+      const captionText = document.getElementById('captionText');
+      const stepBadge = document.getElementById('stepBadge');
+      const btnAutoDemo = document.getElementById('btnAutoDemo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnSound = document.getElementById('btnSound');
+
+      const pad2 = n => String(n).padStart(2, '0');
+      const MODES = ['VOL', 'CH', 'VOX'];
+
+      const state = {
+        screenMode: 'MAIN',      // BOOT1 | BOOT2 | MAIN | OVERLAY_AUDIO | OVERLAY_MIC
+        tally: 'STANDBY',        // STANDBY | PREVIEW | L I V E | *CALLING* | NO SIGNAL
+        camId: 1,
+        channel: 1,
+        volume: 50,
+        voxLevel: 2,
+        voxEnabled: false,
+        pttActive: false,
+        micOverlayText: 'MIC OFF',
+        encoderMode: 'VOL',
+        knurlOffsetPx: 0,
+        encoderAngle: -45,
+        masterAudio: false,
+        batteryPct: 85,
+        isCharging: false,
+        lowBattBlinkOn: true,
+        noSignalBlinkOn: true,
+        isDimmed: false,
+        orbiterX: 0
+      };
+
+      let soundEnabled = true;
+      let audioCtx = null;
+      let activeOscs = [];
+      let subTimers = [];
+      let callingInterval = null;
+      let overlayTimer = null;
+      let demoTimer = null;
+      let demoRunning = false;
+      let demoPaused = false;
+      let currentStepIdx = -1;
+      const STEP_MS = 2800;
+
+      // ---------------------------------------------------------------------
+      // 2. ORIGINAL PA8 PASSIVE BUZZER AUDIO ENGINE
+      // ---------------------------------------------------------------------
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function stopAllOscs() {
+        activeOscs.forEach(o => { try { o.stop(); o.disconnect(); } catch (e) {} });
+        activeOscs = [];
+      }
+
+      function playTone(freq, startOffsetSec, durationSec, type = 'square', vol = 0.16) {
+        const aCtx = ensureAudio();
+        if (!aCtx) return;
+        const now = aCtx.currentTime + startOffsetSec;
+        const osc = aCtx.createOscillator();
+        const filter = aCtx.createBiquadFilter();
+        const gain = aCtx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(3500, now);
+        filter.Q.setValueAtTime(1.2, now);
+
+        const atk = Math.min(0.005, durationSec * 0.2);
+        const rel = Math.min(0.005, durationSec * 0.2);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + atk);
+        gain.gain.setValueAtTime(vol, Math.max(now + atk, now + durationSec - rel));
+        gain.gain.linearRampToValueAtTime(0.0001, now + durationSec);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(aCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + durationSec + 0.01);
+        activeOscs.push(osc);
+        osc.onended = () => { activeOscs = activeOscs.filter(x => x !== osc); };
+      }
+
+      // Exact Original 1.0s Startup Ready Chime
+      function playReadyChime() {
+        stopAllOscs();
+        hwBuzzerGrille.classList.add('is-ringing');
+        playTone(1047, 0.00, 0.22, 'square', 0.16);
+        playTone(1319, 0.25, 0.22, 'square', 0.16);
+        playTone(1568, 0.50, 0.50, 'square', 0.17);
+        subTimers.push(setTimeout(() => {
+          if (state.tally !== '*CALLING*') hwBuzzerGrille.classList.remove('is-ringing');
+        }, 1020));
+      }
+
+      // Exact Original Dual-Tone *CALLING* Ring
+      function startCallingRing() {
+        stopCallingRing();
+        hwBuzzerGrille.classList.add('is-ringing');
+        const fire = () => {
+          if (state.tally !== '*CALLING*') { stopCallingRing(); return; }
+          playTone(2000, 0.00, 0.15, 'square', 0.16);
+          playTone(2600, 0.15, 0.15, 'square', 0.16);
+          playTone(2000, 0.30, 0.15, 'square', 0.16);
+        };
+        fire();
+        callingInterval = setInterval(fire, 950);
+      }
+
+      function stopCallingRing() {
+        if (callingInterval) { clearInterval(callingInterval); callingInterval = null; }
+        stopAllOscs();
+        hwBuzzerGrille.classList.remove('is-ringing');
+      }
+
+      function playDetentClick(isCW = true) {
+        const aCtx = ensureAudio();
+        if (!aCtx) return;
+        const now = aCtx.currentTime;
+        const osc = aCtx.createOscillator();
+        const gain = aCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isCW ? 1650 : 1350, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.022);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+        osc.connect(gain);
+        gain.connect(aCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.025);
+      }
+
+      function playButtonBeep() {
+        playTone(1180, 0, 0.045, 'square', 0.08);
+        playTone(1580, 0.045, 0.05, 'square', 0.08);
+      }
+
+      // ---------------------------------------------------------------------
+      // 3. 1.3" SH1106 128x64 MONOCHROME WHITE OLED RENDERER
+      // ---------------------------------------------------------------------
+      function renderOLED() {
+        const w = oledCanvas.width;
+        const h = oledCanvas.height;
+        const s = 3;
+        const ox = state.orbiterX;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.textBaseline = 'middle';
+
+        function drawDashedLine(logicalY) {
+          ctx.fillStyle = '#FFFFFF';
+          for (let x = 2; x < 126; x += 6) {
+            ctx.fillRect((x + ox) * s, logicalY * s, 3 * s, 1 * s);
+          }
+        }
+
+        if (state.screenMode === 'BOOT1') {
+          ctx.textAlign = 'center';
+          ctx.font = `800 ${20 * s}px "JetBrains Mono", monospace`;
+          ctx.fillText('ANVIDEO', 64 * s, 25 * s);
+          ctx.font = `700 ${10 * s}px "JetBrains Mono", monospace`;
+          ctx.fillText('TALLY RX', 64 * s, 47 * s);
+        } else if (state.screenMode === 'BOOT2') {
+          ctx.textAlign = 'center';
+          ctx.font = `800 ${19 * s}px "JetBrains Mono", monospace`;
+          ctx.fillText(`CAM : ${pad2(state.camId)}`, 64 * s, 33 * s);
+        } else if (state.screenMode === 'OVERLAY_AUDIO') {
+          ctx.textAlign = 'center';
+          ctx.font = `700 ${9 * s}px "JetBrains Mono", monospace`;
+          ctx.fillText('== AUDIO SETUP ==', 64 * s, 8 * s);
+          drawDashedLine(15);
+
+          if (state.encoderMode === 'VOL') {
+            ctx.font = `800 ${16 * s}px "JetBrains Mono", monospace`;
+            ctx.fillText(`VOL: ${state.volume}%`, 64 * s, 31 * s);
+            const bx = 14 * s, by = 45 * s, bw = 100 * s, bh = 11 * s;
+            ctx.lineWidth = 1.4 * s;
+            ctx.strokeRect(bx, by, bw, bh);
+            const segs = Math.round(state.volume / 10);
+            for (let i = 0; i < segs; i++) {
+              ctx.fillRect(bx + (2 + i * 9.6) * s, by + 2 * s, 7.6 * s, bh - 4 * s);
+            }
+          } else if (state.encoderMode === 'CH') {
+            ctx.font = `800 ${18 * s}px "JetBrains Mono", monospace`;
+            ctx.fillText(`CH : ${pad2(state.channel)}`, 64 * s, 35 * s);
+            ctx.font = `700 ${7 * s}px "JetBrains Mono", monospace`;
+            ctx.fillText('SA618F22 SYNC', 64 * s, 54 * s);
+          } else {
+            ctx.font = `800 ${17 * s}px "JetBrains Mono", monospace`;
+            ctx.fillText(`VOX: L${state.voxLevel}`, 64 * s, 34 * s);
+            const bx = 24 * s, by = 48 * s, bw = 80 * s, bh = 9 * s;
+            ctx.lineWidth = 1.4 * s;
+            ctx.strokeRect(bx, by, bw, bh);
+            for (let i = 0; i < state.voxLevel; i++) {
+              ctx.fillRect(bx + (2 + i * 19.2) * s, by + 2 * s, 17 * s, bh - 4 * s);
+            }
+          }
+        } else if (state.screenMode === 'OVERLAY_MIC') {
+          ctx.textAlign = 'center';
+          ctx.font = `700 ${8.5 * s}px "JetBrains Mono", monospace`;
+          ctx.fillText('== CAM VOX / MIC ==', 64 * s, 8 * s);
+          drawDashedLine(15);
+          ctx.font = `800 ${16.5 * s}px "JetBrains Mono", monospace`;
+          ctx.fillText(state.micOverlayText, 64 * s, 38 * s);
+        } else {
+          // MAIN SCREEN
+          ctx.font = `700 ${8.5 * s}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'left';
+          ctx.fillText(`CAM:${pad2(state.camId)}`, (2 + ox) * s, 7.5 * s);
+
+          ctx.textAlign = 'center';
+          ctx.fillText(`CH:${pad2(state.channel)}`, (64 + ox) * s, 7.5 * s);
+
+          let micStr = 'MIC OFF';
+          if (state.pttActive) micStr = 'PTT TX';
+          else if (state.voxEnabled) micStr = `VOX L${state.voxLevel}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(micStr, (126 + ox) * s, 7.5 * s);
+
+          drawDashedLine(15);
+
+          ctx.textAlign = 'center';
+          const statusSize = state.tally.length > 8 ? 14.5 : 17;
+          ctx.font = `800 ${statusSize * s}px "JetBrains Mono", monospace`;
+          ctx.fillText(state.tally, (64 + ox) * s, 31.5 * s);
+
+          drawDashedLine(47);
+
+          const isLowBatt = !state.isCharging && state.batteryPct < 20;
+          const showBatt = !isLowBatt || state.lowBattBlinkOn;
+
+          if (showBatt) {
+            const bx = (2 + ox) * s, by = 50.5 * s, bw = 22 * s, bh = 11 * s;
+            ctx.lineWidth = 1.4 * s;
+            ctx.strokeRect(bx, by, bw, bh);
+            ctx.fillRect(bx + bw, by + 3 * s, 2 * s, 5 * s);
+
+            if (state.isCharging && state.batteryPct >= 100) {
+              ctx.fillRect(bx + 2 * s, by + 2 * s, bw - 4 * s, bh - 4 * s);
+            } else if (state.isCharging) {
+              ctx.beginPath();
+              ctx.moveTo(bx + 12 * s, by + 1.5 * s);
+              ctx.lineTo(bx + 7 * s, by + 6 * s);
+              ctx.lineTo(bx + 11 * s, by + 6 * s);
+              ctx.lineTo(bx + 9.5 * s, by + 9.8 * s);
+              ctx.lineTo(bx + 15 * s, by + 5 * s);
+              ctx.lineTo(bx + 11.2 * s, by + 5 * s);
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              const bars = Math.max(1, Math.min(4, Math.ceil(state.batteryPct / 25)));
+              for (let i = 0; i < bars; i++) {
+                ctx.fillRect(bx + (2 + i * 4.6) * s, by + 2 * s, 3.4 * s, bh - 4 * s);
+              }
+            }
+
+            ctx.textAlign = 'right';
+            ctx.font = `700 ${9.5 * s}px "JetBrains Mono", monospace`;
+            const bText = state.isCharging ? `CHG. ${state.batteryPct}%` : `BATT. ${state.batteryPct}%`;
+            ctx.fillText(bText, (126 + ox) * s, 56.5 * s);
+          }
+        }
+
+        // Subtle OLED scanlines
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+
+        oledCanvas.classList.toggle('is-dimmed', state.isDimmed);
+      }
+
+      // ---------------------------------------------------------------------
+      // 4. HANDSET PHYSICAL HARDWARE ANIMATIONS & LED SYNC
+      // ---------------------------------------------------------------------
+      function litTags(tags = []) {
+        [tagAntenna, tagHeadphone, tagEncoder, tagPtt, tagVox, tagUsb].forEach(t => t.classList.remove('is-lit'));
+        tags.forEach(t => t && t.classList.add('is-lit'));
+      }
+
+      function updateEncoderNotches() {
+        // Cylinder front-face projection: Clockwise (+angle) moves Right -> Left (-X)
+        [
+          { el: encoderNotchA, deg: state.encoderAngle },
+          { el: encoderNotchB, deg: state.encoderAngle + 180 }
+        ].forEach(({ el, deg }) => {
+          const rad = (deg * Math.PI) / 180;
+          const cos = Math.cos(rad); // > 0 means facing front
+          const xPx = -Math.sin(rad) * 15; // Right (+15px) -> Left (-15px) on CW
+          const scaleX = Math.max(0.35, cos);
+          el.style.transform = `translateX(calc(-50% + ${xPx.toFixed(1)}px)) scaleX(${scaleX.toFixed(2)})`;
+          el.style.opacity = cos > 0.08 ? Math.min(1, cos * 1.15).toFixed(2) : '0';
+        });
+      }
+
+      function animateTopEncoderTurn(dir = 1) {
+        // dir = +1 (Increase) => Clockwise (top view) => front moves Right to Left (-X)
+        state.knurlOffsetPx -= dir * 10;
+        state.encoderAngle += dir * 32;
+        hwEncoderShaft.style.backgroundPosition = `${state.knurlOffsetPx}px 0px`;
+        hwEncoderDir.textContent = dir > 0 ? '↻ CW' : '↺ CCW';
+        updateEncoderNotches();
+        hwEncoder.classList.add('is-turning');
+        playDetentClick(dir > 0);
+        subTimers.push(setTimeout(() => hwEncoder.classList.remove('is-turning'), 260));
+      }
+
+      function animateTopEncoderPush() {
+        hwEncoder.classList.add('is-pushed');
+        playButtonBeep();
+        subTimers.push(setTimeout(() => hwEncoder.classList.remove('is-pushed'), 220));
+      }
+
+      function animateVoxSidePress() {
+        hwVoxBtn.classList.add('is-pressed');
+        playButtonBeep();
+        subTimers.push(setTimeout(() => hwVoxBtn.classList.remove('is-pressed'), 280));
+      }
+
+      function updateHandset() {
+        // Front RED LED (PA0)
+        ledRedDome.className = state.tally === 'L I V E'
+          ? 'led-dome led-red-on'
+          : 'led-dome led-red-off';
+
+        // Front GREEN LED (PA1)
+        ledGreenDome.className = state.tally === 'PREVIEW'
+          ? 'led-dome led-green-on'
+          : 'led-dome led-green-off';
+
+        // Mini RF Link LED (PA15)
+        const linkLit = state.tally !== 'NO SIGNAL' || state.noSignalBlinkOn;
+        ledLinkMini.classList.toggle('is-off', !linkLit);
+
+        // Antenna Pulse
+        hwAntenna.classList.toggle('is-tx', state.pttActive);
+        hwAntenna.classList.toggle('is-nosig', state.tally === 'NO SIGNAL');
+
+        // Headphone Socket Audio In
+        hwHeadphone.classList.toggle('audio-active', state.masterAudio);
+
+        // PTT Button Held State
+        hwPttBtn.classList.toggle('is-pressed', state.pttActive);
+
+        // USB-C Charging Cable Plugged State
+        hwUsbPlug.classList.toggle('is-plugged', state.isCharging);
+
+        renderOLED();
+      }
+
+      function triggerOverlay(mode, ms = 1800) {
+        state.isDimmed = false;
+        state.screenMode = mode;
+        clearTimeout(overlayTimer);
+        overlayTimer = setTimeout(() => {
+          if (state.screenMode === mode) {
+            state.screenMode = 'MAIN';
+            renderOLED();
+          }
+        }, ms);
+      }
+
+      // Background Blinkers (NO SIGNAL 200ms, LOW BATT 500ms, Anti-Burn-In Orbiter)
+      setInterval(() => {
+        if (state.tally === 'NO SIGNAL') {
+          state.noSignalBlinkOn = !state.noSignalBlinkOn;
+          updateHandset();
+        }
+      }, 200);
+
+      setInterval(() => {
+        if (!state.isCharging && state.batteryPct < 20) {
+          state.lowBattBlinkOn = !state.lowBattBlinkOn;
+          renderOLED();
+        } else if (!state.lowBattBlinkOn) {
+          state.lowBattBlinkOn = true;
+          renderOLED();
+        }
+      }, 500);
+
+      setInterval(() => {
+        state.orbiterX = state.orbiterX === 0 ? 1 : (state.orbiterX === 1 ? -1 : 0);
+        if (state.screenMode === 'MAIN') renderOLED();
+      }, 8000);
+
+      // ---------------------------------------------------------------------
+      // 5. 17-STEP FULL AUTOMATIC HANDSET DEMO
+      // ---------------------------------------------------------------------
+      function clearSubTimers() {
+        subTimers.forEach(t => clearTimeout(t));
+        subTimers = [];
+      }
+
+      function setCaption(text, badge) {
+        captionText.textContent = text;
+        stepBadge.textContent = badge;
+      }
+
+      const DEMO_STEPS = [
+        {
+          extraMs: 1400,
+          run: () => {
+            stopCallingRing();
+            litTags([]);
+            state.isDimmed = false;
+            state.masterAudio = false;
+            state.pttActive = false;
+            state.voxEnabled = false;
+            state.channel = 1;
+            state.volume = 20;
+            state.voxLevel = 1;
+            state.batteryPct = 85;
+            state.isCharging = false;
+            state.tally = 'STANDBY';
+            state.screenMode = 'BOOT1';
+            setCaption('Handset ON: ANVIDEO TALLY RX Boot Screen (0.0 – 1.5s)...', '1 / 17');
+            updateHandset();
+
+            subTimers.push(setTimeout(() => {
+              state.screenMode = 'BOOT2';
+              setCaption('Camera ID Check: CAM : 01 (1.5 – 2.5s)...', '1 / 17');
+              updateHandset();
+            }, 1400));
+
+            subTimers.push(setTimeout(() => {
+              state.screenMode = 'MAIN';
+              playReadyChime();
+              setCaption('SA618 Ready! 1.0s Original Musical Chime + Main Screen Active', '1 / 17');
+              updateHandset();
+            }, 2500));
+          }
+        },
+        {
+          extraMs: 1500,
+          run: () => {
+            litTags([tagEncoder]);
+            state.isDimmed = false;
+            state.encoderMode = 'VOL';
+            state.volume = 20;
+            state.screenMode = 'OVERLAY_AUDIO';
+            setCaption('Top Encoder Knob Ghum Raha Hai: Volume 20% → 70%', '2 / 17');
+            updateHandset();
+
+            [30, 40, 50, 60, 70].forEach((v, i) => {
+              subTimers.push(setTimeout(() => {
+                state.volume = v;
+                state.screenMode = 'OVERLAY_AUDIO';
+                animateTopEncoderTurn(1);
+                setCaption(`Volume Adjusting: VOL ${v}%`, '2 / 17');
+                updateHandset();
+              }, (i + 1) * 500));
+            });
+
+            subTimers.push(setTimeout(() => {
+              state.screenMode = 'MAIN';
+              renderOLED();
+            }, 3300));
+          }
+        },
+        {
+          extraMs: 1300,
+          run: () => {
+            litTags([tagEncoder]);
+            animateTopEncoderPush();
+            state.encoderMode = 'CH';
+            state.channel = 1;
+            state.screenMode = 'OVERLAY_AUDIO';
+            setCaption('Encoder Push (PB10): Channel Mode (CH:01 → CH:05)', '3 / 17');
+            updateHandset();
+
+            [2, 3, 4, 5].forEach((c, i) => {
+              subTimers.push(setTimeout(() => {
+                state.channel = c;
+                state.screenMode = 'OVERLAY_AUDIO';
+                animateTopEncoderTurn(1);
+                setCaption(`Intercom Channel Sync: CH : 0${c}`, '3 / 17');
+                updateHandset();
+              }, (i + 1) * 520));
+            });
+
+            subTimers.push(setTimeout(() => {
+              state.screenMode = 'MAIN';
+              setCaption('Main OLED par CH:05 update ho gaya!', '3 / 17');
+              updateHandset();
+            }, 2900));
+          }
+        },
+        {
+          extraMs: 1100,
+          run: () => {
+            litTags([tagEncoder]);
+            animateTopEncoderPush();
+            state.encoderMode = 'VOX';
+            state.voxLevel = 1;
+            state.voxEnabled = true;
+            state.screenMode = 'OVERLAY_AUDIO';
+            setCaption('Encoder Push (PB10): VOX Level Mode (L1 → L4)', '4 / 17');
+            updateHandset();
+
+            [2, 3, 4].forEach((l, i) => {
+              subTimers.push(setTimeout(() => {
+                state.voxLevel = l;
+                state.screenMode = 'OVERLAY_AUDIO';
+                animateTopEncoderTurn(1);
+                setCaption(`VOX Sensitivity Level: L${l}`, '4 / 17');
+                updateHandset();
+              }, (i + 1) * 550));
+            });
+
+            subTimers.push(setTimeout(() => {
+              state.screenMode = 'MAIN';
+              state.encoderMode = 'VOL';
+              setCaption('Main OLED par VOX L4 set + Encoder Auto-Return to VOL!', '4 / 17');
+              updateHandset();
+            }, 2500));
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([tagVox]);
+            animateVoxSidePress();
+            state.voxEnabled = false;
+            state.micOverlayText = 'MIC OFF';
+            triggerOverlay('OVERLAY_MIC', 1500);
+            setCaption('Side VOX Button Press: MIC OFF (Mic Muted)', '5 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([tagVox]);
+            animateVoxSidePress();
+            state.voxEnabled = true;
+            state.micOverlayText = `VOX LVL ${state.voxLevel}`;
+            triggerOverlay('OVERLAY_MIC', 1500);
+            setCaption(`Side VOX Button Press: VOX ON (VOX LVL ${state.voxLevel})`, '6 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([tagPtt, tagAntenna]);
+            state.pttActive = true;
+            state.micOverlayText = 'PTT TX';
+            playButtonBeep();
+            triggerOverlay('OVERLAY_MIC', 1300);
+            setCaption('Side PTT Button Hold: Talkback Transmitting (PTT TX)', '7 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([tagHeadphone]);
+            state.pttActive = false;
+            state.masterAudio = true;
+            state.screenMode = 'MAIN';
+            setCaption('Headphone Socket: Master Audio Incoming (Amp ON)', '8 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([tagAntenna]);
+            state.masterAudio = false;
+            state.tally = 'PREVIEW';
+            state.screenMode = 'MAIN';
+            setCaption('PREVIEW Tally Signal: Front GREEN LED Glowing!', '9 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([tagAntenna]);
+            state.tally = 'L I V E';
+            state.screenMode = 'MAIN';
+            setCaption('LIVE ON-AIR Tally Signal: Front RED LED Glowing!', '10 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 800,
+          run: () => {
+            litTags([tagAntenna]);
+            state.tally = '*CALLING*';
+            state.screenMode = 'MAIN';
+            startCallingRing();
+            setCaption('Director Calling! Original Dual-Tone Ring + Flashing Buzzer', '11 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            stopCallingRing();
+            litTags([tagUsb]);
+            state.tally = 'STANDBY';
+            state.isCharging = true;
+            state.batteryPct = 65;
+            setCaption('USB-C Cable Plugged In: Charging Bolt + CHG. 65%', '12 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([tagUsb]);
+            state.isCharging = true;
+            state.batteryPct = 100;
+            setCaption('Battery Full Charge: Solid White Icon + CHG. 100%', '13 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([]);
+            state.isCharging = false;
+            state.batteryPct = 15;
+            setCaption('USB Unplugged — Low Battery (15%): Icon & BATT. 15% Flashing!', '14 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([tagAntenna]);
+            state.batteryPct = 85;
+            state.tally = 'NO SIGNAL';
+            setCaption('Signal Lost: NO SIGNAL + RF Link LED Blinking', '15 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 600,
+          run: () => {
+            litTags([]);
+            state.tally = 'STANDBY';
+            state.isDimmed = true;
+            setCaption('Standby Auto-Dim Screen Saver (~20% Contrast, Burn-In Safe)', '16 / 17');
+            updateHandset();
+          }
+        },
+        {
+          extraMs: 0,
+          run: () => {
+            litTags([]);
+            state.isDimmed = false;
+            state.tally = 'STANDBY';
+            setCaption('Demo Cycle Complete — Restarting Automatic Handset Demo...', '17 / 17');
+            updateHandset();
+          }
+        }
+      ];
+
+      function runStep(idx) {
+        clearTimeout(demoTimer);
+        clearSubTimers();
+        currentStepIdx = (idx + DEMO_STEPS.length) % DEMO_STEPS.length;
+        const step = DEMO_STEPS[currentStepIdx];
+        step.run();
+
+        if (demoRunning && !demoPaused) {
+          demoTimer = setTimeout(() => runStep(currentStepIdx + 1), STEP_MS + (step.extraMs || 0));
+        }
+      }
+
+      function pauseForManual() {
+        clearTimeout(demoTimer);
+        clearSubTimers();
+        demoRunning = false;
+        demoPaused = false;
+        btnAutoDemo.textContent = '▶ START AUTO DEMO (WITH SOUND)';
+      }
+
+      // ---------------------------------------------------------------------
+      // 6. DOCK CONTROLS & DIRECT PHYSICAL HANDSET INTERACTIONS
+      // ---------------------------------------------------------------------
+      btnAutoDemo.addEventListener('click', () => {
+        ensureAudio();
+        if (!demoRunning) {
+          demoRunning = true;
+          demoPaused = false;
+          btnAutoDemo.textContent = '⏸ PAUSE DEMO';
+          runStep(currentStepIdx < 0 ? 0 : currentStepIdx);
+        } else if (!demoPaused) {
+          demoPaused = true;
+          clearTimeout(demoTimer);
+          clearSubTimers();
+          stopCallingRing();
+          btnAutoDemo.textContent = '▶ RESUME DEMO';
+          setCaption('Demo Paused — Click Resume ya handset ke buttons dabayein.', 'PAUSED');
+        } else {
+          demoPaused = false;
+          btnAutoDemo.textContent = '⏸ PAUSE DEMO';
+          runStep(currentStepIdx + 1);
+        }
+      });
+
+      btnPrev.addEventListener('click', () => {
+        ensureAudio();
+        const prev = currentStepIdx <= 0 ? DEMO_STEPS.length - 1 : currentStepIdx - 1;
+        runStep(prev);
+      });
+
+      btnNext.addEventListener('click', () => {
+        ensureAudio();
+        runStep(currentStepIdx + 1);
+      });
+
+      btnSound.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        btnSound.textContent = soundEnabled ? '🔊 SOUND ON' : '🔇 MUTED';
+        if (!soundEnabled) stopCallingRing();
+      });
+
+      // Direct Click / Scroll on Handset Physical Hardware
+      hwEncoder.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        pauseForManual();
+        state.isDimmed = false;
+        const dir = e.deltaY < 0 ? 1 : -1;
+        animateTopEncoderTurn(dir);
+        litTags([tagEncoder]);
+        if (state.encoderMode === 'VOL') state.volume = Math.max(0, Math.min(100, state.volume + dir * 10));
+        else if (state.encoderMode === 'CH') state.channel = Math.max(1, Math.min(5, state.channel + dir));
+        else { state.voxLevel = Math.max(1, Math.min(4, state.voxLevel + dir)); state.voxEnabled = true; }
+        triggerOverlay('OVERLAY_AUDIO', 1800);
+        setCaption(`Manual Encoder (${state.encoderMode}): Updated on OLED`, 'MANUAL');
+        updateHandset();
+      }, { passive: false });
+
+      hwEncoder.addEventListener('click', () => {
+        ensureAudio();
+        pauseForManual();
+        state.isDimmed = false;
+        animateTopEncoderPush();
+        litTags([tagEncoder]);
+        state.encoderMode = MODES[(MODES.indexOf(state.encoderMode) + 1) % MODES.length];
+        triggerOverlay('OVERLAY_AUDIO', 1800);
+        setCaption(`Encoder Push (PB10): Mode switched to ${state.encoderMode}`, 'MANUAL');
+        updateHandset();
+      });
+
+      hwPttBtn.addEventListener('click', () => {
+        ensureAudio();
+        pauseForManual();
+        state.isDimmed = false;
+        state.pttActive = !state.pttActive;
+        playButtonBeep();
+        litTags(state.pttActive ? [tagPtt, tagAntenna] : []);
+        if (state.pttActive) {
+          state.micOverlayText = 'PTT TX';
+          triggerOverlay('OVERLAY_MIC', 1400);
+          setCaption('PTT Button Pressed: Transmitting (PTT TX)', 'MANUAL');
+        } else {
+          state.screenMode = 'MAIN';
+          setCaption('PTT Released', 'MANUAL');
+        }
+        updateHandset();
+      });
+
+      hwVoxBtn.addEventListener('click', () => {
+        ensureAudio();
+        pauseForManual();
+        state.isDimmed = false;
+        animateVoxSidePress();
+        litTags([tagVox]);
+        state.voxEnabled = !state.voxEnabled;
+        state.micOverlayText = state.voxEnabled ? `VOX LVL ${state.voxLevel}` : 'MIC OFF';
+        triggerOverlay('OVERLAY_MIC', 1600);
+        setCaption(state.voxEnabled ? `VOX ON (L${state.voxLevel})` : 'VOX OFF (MIC OFF)', 'MANUAL');
+        updateHandset();
+      });
+
+      hwUsbPort.addEventListener('click', () => {
+        ensureAudio();
+        pauseForManual();
+        state.isDimmed = false;
+        state.isCharging = !state.isCharging;
+        if (state.isCharging && state.batteryPct < 20) state.batteryPct = 65;
+        litTags(state.isCharging ? [tagUsb] : []);
+        setCaption(state.isCharging ? `USB-C Plugged: CHG. ${state.batteryPct}%` : `USB-C Unplugged: BATT. ${state.batteryPct}%`, 'MANUAL');
+        updateHandset();
+      });
+
+      hwHeadphone.addEventListener('click', () => {
+        ensureAudio();
+        pauseForManual();
+        state.masterAudio = !state.masterAudio;
+        litTags(state.masterAudio ? [tagHeadphone] : []);
+        setCaption(state.masterAudio ? 'Headphone Audio Incoming (PB3 Amp ON)' : 'Headphone Audio Idle (Muted)', 'MANUAL');
+        updateHandset();
+      });
+
+      document.getElementById('hwRedLedRow').addEventListener('click', () => {
+        ensureAudio(); pauseForManual(); stopCallingRing(); state.isDimmed = false;
+        state.tally = state.tally === 'L I V E' ? 'STANDBY' : 'L I V E';
+        state.screenMode = 'MAIN';
+        setCaption(`Tally State: ${state.tally}`, 'MANUAL');
+        updateHandset();
+      });
+
+      document.getElementById('hwGreenLedRow').addEventListener('click', () => {
+        ensureAudio(); pauseForManual(); stopCallingRing(); state.isDimmed = false;
+        state.tally = state.tally === 'PREVIEW' ? 'STANDBY' : 'PREVIEW';
+        state.screenMode = 'MAIN';
+        setCaption(`Tally State: ${state.tally}`, 'MANUAL');
+        updateHandset();
+      });
+
+      // Quick Dock Buttons
+      document.getElementById('qBoot').addEventListener('click', () => { ensureAudio(); pauseForManual(); DEMO_STEPS[0].run(); });
+      document.getElementById('qLive').addEventListener('click', () => { ensureAudio(); pauseForManual(); stopCallingRing(); state.isDimmed = false; state.tally = 'L I V E'; state.screenMode = 'MAIN'; setCaption('LIVE ON-AIR: Front RED LED ON', 'MANUAL'); updateHandset(); });
+      document.getElementById('qPrev').addEventListener('click', () => { ensureAudio(); pauseForManual(); stopCallingRing(); state.isDimmed = false; state.tally = 'PREVIEW'; state.screenMode = 'MAIN'; setCaption('PREVIEW: Front GREEN LED ON', 'MANUAL'); updateHandset(); });
+      document.getElementById('qCall').addEventListener('click', () => {
+        ensureAudio(); pauseForManual(); state.isDimmed = false;
+        if (state.tally === '*CALLING*') { stopCallingRing(); state.tally = 'STANDBY'; setCaption('Call Stopped', 'MANUAL'); }
+        else { state.tally = '*CALLING*'; state.screenMode = 'MAIN'; startCallingRing(); setCaption('*CALLING*: Original Dual-Tone Ring Active', 'MANUAL'); }
+        updateHandset();
+      });
+      document.getElementById('qChg').addEventListener('click', () => { hwUsbPort.click(); });
+      document.getElementById('qLow').addEventListener('click', () => { ensureAudio(); pauseForManual(); stopCallingRing(); state.isDimmed = false; state.isCharging = false; state.batteryPct = 15; state.tally = 'STANDBY'; state.screenMode = 'MAIN'; setCaption('Low Battery Alert: 15% Flashing', 'MANUAL'); updateHandset(); });
+      document.getElementById('qDim').addEventListener('click', () => { ensureAudio(); pauseForManual(); stopCallingRing(); state.tally = 'STANDBY'; state.screenMode = 'MAIN'; state.isDimmed = !state.isDimmed; setCaption(state.isDimmed ? 'Auto-Dim Screen Saver ON (~20%)' : 'OLED Awake (50% Bright)', 'MANUAL'); updateHandset(); });
+
+      // Initial Render
+      updateEncoderNotches();
+      updateHandset();
+    })();
+  </script>
+</body>
+</html>
